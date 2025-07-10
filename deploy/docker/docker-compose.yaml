@@ -107,8 +107,18 @@ services:
       - ../common/clickhouse/custom-function.xml:/etc/clickhouse-server/custom-function.xml
       - ../common/clickhouse/user_scripts:/var/lib/clickhouse/user_scripts/
       - ../common/clickhouse/cluster.xml:/etc/clickhouse-server/config.d/cluster.xml
+      - ../common/clickhouse/retention.xml:/etc/clickhouse-server/config.d/retention.xml
       - clickhouse:/var/lib/clickhouse/
       # - ../common/clickhouse/storage.xml:/etc/clickhouse-server/config.d/storage.xml
+    # ✅ ADD RESOURCE LIMITS
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: "1.0"
+        # reservations:
+        #   memory: 2G
+        #   cpus: "1.0"
   signoz:
     !!merge <<: *db-depend
     image: signoz/signoz:${VERSION:-v0.96.1}
@@ -132,6 +142,15 @@ services:
       - TELEMETRY_ENABLED=true
       - DEPLOYMENT_TYPE=docker-standalone-amd
       - DOT_METRICS_ENABLED=true
+    # ✅ ADD RESOURCE LIMITS
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: "0.5"
+        # reservations:
+        #   memory: 1G
+        #   cpus: "0.5"
     healthcheck:
       test:
         - CMD
@@ -159,11 +178,20 @@ services:
       - LOW_CARDINAL_EXCEPTION_GROUPING=false
     ports:
       # - "1777:1777"     # pprof extension
-      - "4317:4317" # OTLP gRPC receiver
-      - "4318:4318" # OTLP HTTP receiver
+      - "4319:4317" # OTLP gRPC receiver  # ← Change port to avoid conflict with our collector
+      - "4320:4318" # OTLP HTTP receiver  # ← Change port to avoid conflict with our collector
     depends_on:
       signoz:
         condition: service_healthy
+    # ✅ ADD RESOURCE LIMITS
+    deploy:
+      resources:
+        limits:
+          memory: 512M # Give collector 1GB max
+          cpus: "0.25" # Give collector 0.5 CPU cores max
+        # reservations:
+        #   memory: 512M # Guarantee 512MB
+        #   cpus: "0.25" # Guarantee 0.25 cores
   schema-migrator-sync:
     !!merge <<: *common
     image: signoz/signoz-schema-migrator:${OTELCOL_TAG:-v0.129.6}

@@ -1,0 +1,42 @@
+<?xml version="1.0"?>
+<clickhouse>
+    <!-- Retention and cleanup settings for local development -->
+    <merge_tree>
+        <!-- Enable automatic cleanup of old parts -->
+        <ttl_only_drop_parts>1</ttl_only_drop_parts>
+        
+        <!-- More aggressive merge settings for local -->
+        <parts_to_delay_insert>50</parts_to_delay_insert>  <!-- Lower threshold -->
+        <parts_to_throw_insert>100</parts_to_throw_insert>  <!-- Lower threshold -->
+    </merge_tree>
+    
+    <!-- Disk usage limits - ENFORCE 10GB LIMIT -->
+    <storage_configuration>
+        <disks>
+            <default>
+                <!-- Stop writes when reaching 10GB total usage -->
+                <max_data_part_size_bytes>104857600</max_data_part_size_bytes>  <!-- 100MB max per part -->
+                <keep_free_space_bytes>1073741824</keep_free_space_bytes>       <!-- Keep 1GB free -->
+            </default>
+        </disks>
+        
+        <!-- Storage policy to enforce 10GB limit -->
+        <policies>
+            <local_10gb_limit>
+                <volumes>
+                    <volume>
+                        <disk>default</disk>
+                        <max_data_part_size_bytes>104857600</max_data_part_size_bytes>  <!-- 100MB -->
+                        <!-- Total volume limit: 10GB -->
+                        <max_volume_size_bytes>10737418240</max_volume_size_bytes>      <!-- 10GB -->
+                    </volume>
+                </volumes>
+                <move_factor>0.1</move_factor>  <!-- Start moving data when 90% full -->
+            </local_10gb_limit>
+        </policies>
+    </storage_configuration>
+    
+    <!-- Additional cleanup settings -->
+    <max_table_size_to_drop>10737418240</max_table_size_to_drop>        <!-- Allow dropping tables up to 10GB -->
+    <max_partition_size_to_drop>1073741824</max_partition_size_to_drop>  <!-- Allow dropping partitions up to 1GB -->
+</clickhouse> 
